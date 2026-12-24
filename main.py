@@ -13,6 +13,7 @@ import time
 
 from solver.construction import build_initial_solution
 from solver.local_search import local_search
+from solver.ruin_recreate import improve
 
 from load_solution import check_solution, read_solution
 from model import Route, Solution
@@ -53,6 +54,23 @@ def solve(m, seed, cluster_nodes, cluster_demand, node_to_cluster):
     local_search(
         routes, loads, m.dist, m.capacity,
         cluster_nodes, cluster_demand, node_to_cluster
+    )
+
+    # Local Search callback
+    def ls_func(routes, loads):
+        return local_search(
+            routes, loads, m.dist, m.capacity,
+            cluster_nodes, cluster_demand, node_to_cluster
+        )
+
+    # 3. Ruin & Recreate + Simulated Annealing
+    routes, loads = improve(
+        m, routes, loads,
+        cluster_nodes, cluster_demand,
+        node_to_cluster, rng,
+        iterations=40000,
+        ls_every=1000,
+        ls_func=ls_func
     )
 
     return routes, loads, solution_cost(routes, m.dist)
@@ -96,4 +114,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
