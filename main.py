@@ -12,6 +12,7 @@ import sys
 import time
 
 from solver.construction import build_initial_solution
+from solver.local_search import local_search
 
 from load_solution import check_solution, read_solution
 from model import Route, Solution
@@ -39,10 +40,20 @@ def build_helpers(m):
 
 
 def solve(m, seed, cluster_nodes, cluster_demand, node_to_cluster):
-    """Η διαδικασία για ένα seed. Επιστρέφει (routes, loads, κόστος)."""
+
     rng = random.Random(seed)
 
-    routes, loads = build_initial_solution(m, cluster_nodes, cluster_demand, node_to_cluster, rng)
+    # 1. Construction Heuristic
+    routes, loads = build_initial_solution(
+        m, cluster_nodes, cluster_demand,
+        node_to_cluster, rng
+    )
+
+    # 2. Local Search & Cluster Optimization
+    local_search(
+        routes, loads, m.dist, m.capacity,
+        cluster_nodes, cluster_demand, node_to_cluster
+    )
 
     return routes, loads, solution_cost(routes, m.dist)
 
@@ -85,3 +96,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
