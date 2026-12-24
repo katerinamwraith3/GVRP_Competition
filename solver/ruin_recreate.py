@@ -129,7 +129,7 @@ class RuinRecreate:
             ruined.append(ri)
         return removed, cost
 
-  def two_opt(self, r):
+    def two_opt(self, r):
         D = self.D
         improved = True
         while improved:
@@ -210,6 +210,13 @@ class RuinRecreate:
         self.polish(best_routes)
         best_loads = [sum(self.demand[self.cluster_of[v]] for v in r) for r in best_routes]
         return [[0] + r + [0] for r in best_routes], best_loads
+
+
+def improve(m, routes, loads, cluster_nodes, cluster_demand, node_to_cluster, rng, iterations,
+            ls_every=0, ls_func=None):
+    """Βελτιώνει τη λύση (routes, loads). Επιστρέφει (routes, loads)."""
+    rr = RuinRecreate(m, cluster_nodes, cluster_demand, node_to_cluster, rng)
+    return rr.run(routes, loads, iterations, ls_every=ls_every, ls_func=ls_func)
 
 
 def improve(m, routes, loads, cluster_nodes, cluster_demand, node_to_cluster, rng, iterations,
