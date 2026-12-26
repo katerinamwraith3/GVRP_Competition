@@ -1,7 +1,7 @@
 """
 Σημείο εκκίνησης για την επίλυση του GVRP.
 
-Εκτέλεση:   python main.py            (τρέχει τα seeds 1-5 και κρατά την καλύτερη λύση)
+Εκτέλεση:   python main.py            (τρέχει το seed 1, όπως ορίζεται στη λίστα SEEDS)
             python main.py 3          (μόνο το seed 3, για δοκιμές)
 
 """
@@ -19,8 +19,7 @@ from load_solution import check_solution, read_solution
 from model import Route, Solution
 from setup import load_instance
 
-# Επιτρεπόμενα seeds από την εκφώνηση
-SEEDS = [1, 2, 3, 4, 5]
+SEEDS = [1]
 OUTPUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "solution.txt")
 
 
@@ -44,33 +43,21 @@ def solve(m, seed, cluster_nodes, cluster_demand, node_to_cluster):
 
     rng = random.Random(seed)
 
-    # 1. Construction Heuristic
     routes, loads = build_initial_solution(
         m, cluster_nodes, cluster_demand,
         node_to_cluster, rng
     )
 
-    # 2. Local Search & Cluster Optimization
-    local_search(
-        routes, loads, m.dist, m.capacity,
-        cluster_nodes, cluster_demand, node_to_cluster
-    )
-
-    # Local Search callback
-    def ls_func(routes, loads):
-        return local_search(
-            routes, loads, m.dist, m.capacity,
-            cluster_nodes, cluster_demand, node_to_cluster
-        )
-
-    # 3. Ruin & Recreate + Simulated Annealing
     routes, loads = improve(
         m, routes, loads,
         cluster_nodes, cluster_demand,
         node_to_cluster, rng,
-        iterations=40000,
-        ls_every=1000,
-        ls_func=ls_func
+        iterations=600000
+    )
+
+    local_search(
+        routes, loads, m.dist, m.capacity,
+        cluster_nodes, cluster_demand, node_to_cluster
     )
 
     return routes, loads, solution_cost(routes, m.dist)
@@ -93,14 +80,12 @@ def main():
         ts = time.perf_counter()
         routes, loads, cost = solve(m, seed, cluster_nodes, cluster_demand, node_to_cluster)
         print(f"{seed:>4} | {cost:>7} | {time.perf_counter() - ts:>6.2f}s")
-        # ισοπαλία: κρατάμε το μικρότερο seed
         if best is None or cost < best[0]:
             best = (cost, seed, routes)
 
     cost, seed, routes = best
     Solution([Route([m.nodes[v] for v in rt]) for rt in routes]).write(OUTPUT_FILE, m.dist)
 
-    # Έλεγχος του αρχείου που γράφτηκε
     reported, route_ids = read_solution(OUTPUT_FILE)
     errors, computed = check_solution(m, reported, route_ids)
 
